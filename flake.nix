@@ -12,7 +12,12 @@
   outputs = { self, nixpkgs, home-manager, ... }:
     let
       system = "x86_64-linux"; # WSL is always x86_64-linux or aarch64-linux; adjust if needed
-      pkgs = nixpkgs.legacyPackages.${system};
+
+      pkgs = import nixpkgs {
+        inherit system;
+        config.allowUnfreePredicate = pkg:
+          builtins.elem (nixpkgs.lib.getName pkg) [ "terraform" ];
+      };
 
       # One shared config, applied for whichever user runs it.
       mkHome = username: home-manager.lib.homeManagerConfiguration {
@@ -33,7 +38,7 @@
           name = "${username}@wsl";
           value = mkHome username;
         })
-        [ "gilles" "zoe" "arne" ] # <- add every team member's Linux username here
+        [ "gilles" ] # <- add every team member's Linux username here
       );
     };
 }

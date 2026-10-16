@@ -23,9 +23,9 @@
   #############################################
   programs.git = {
     enable = true;
-    userName = "CHANGE_ME"; # override per-user via home.nix local overlay, see README
-    userEmail = "change_me@yourcompany.com";
-    extraConfig = {
+    settings = {
+      user.name = "CHANGE_ME"; # override per-user, see README
+      user.email = "change_me@yourcompany.com";
       init.defaultBranch = "main";
       pull.rebase = true;
       push.autoSetupRemote = true;
@@ -60,32 +60,32 @@
     };
 
     shellAliases = {
-  ll = "eza -la";
-  cat = "bat";
+      ll = "eza -la";
+      cat = "bat";
 
-  # Terraform
-  tf = "terraform";
-  tfa = "terraform apply";
-  tfp = "terraform plan";
-  tfi = "terraform init";
-  tfd = "terraform destroy";
-  tfv = "terraform validate";
-  tffm = "terraform fmt -recursive";
+      # Terraform
+      tf = "terraform";
+      tfa = "terraform apply";
+      tfp = "terraform plan";
+      tfi = "terraform init";
+      tfd = "terraform destroy";
+      tfv = "terraform validate";
+      tffm = "terraform fmt -recursive";
 
-  # Azure CLI
-  azl = "az login";
-  azs = "az account set --subscription";
-  azw = "az account show --query name -o tsv"; # "welke sub sta ik op"
+      # Azure CLI
+      azl = "az login";
+      azs = "az account set --subscription";
+      azw = "az account show --query name -o tsv"; # "welke sub sta ik op"
 
-  # git / gh
-  gs = "git status";
-  gp = "git pull";
-  gco = "git checkout";
-  prc = "gh pr create";
-  prv = "gh pr view --web";
-};
+      # git / gh
+      gs = "git status";
+      gp = "git pull";
+      gco = "git checkout";
+      prc = "gh pr create";
+      prv = "gh pr view --web";
+    };
 
-    initExtra = ''
+    initContent = ''
       # Azure CLI + gh completions are wired in automatically by their home-manager modules.
       eval "$(direnv hook zsh)"
     '';
