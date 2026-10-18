@@ -1,6 +1,15 @@
-{ config, pkgs, ... }:
+{ config, pkgs, lib, ... }:
 
 {
+  nixpkgs.config.allowUnfreePredicate = pkg:
+    builtins.elem (lib.getName pkg) [
+      "terraform"
+    ];
+
+  #############################################
+  ## User & Home Manager Setup
+  #############################################
+  home.homeDirectory = "/home/gilles";
   home.stateVersion = "24.05";
 
   #############################################
@@ -16,6 +25,7 @@
     bat
     eza
     direnv
+    nerd-fonts.fira-code
   ];
 
   #############################################
@@ -24,7 +34,7 @@
   programs.git = {
     enable = true;
     settings = {
-      user.name = "CHANGE_ME"; # override per-user, see README
+      user.name = "CHANGE_ME"; # override per-user
       user.email = "change_me@yourcompany.com";
       init.defaultBranch = "main";
       pull.rebase = true;
@@ -45,7 +55,7 @@
   };
 
   #############################################
-  ## Zsh + prompt
+  ## Zsh + Aliases
   #############################################
   programs.zsh = {
     enable = true;
@@ -56,7 +66,6 @@
     oh-my-zsh = {
       enable = true;
       plugins = [ "git" "azure" "fzf" "direnv" ];
-      theme = "robbyrussell";
     };
 
     shellAliases = {
@@ -75,9 +84,9 @@
       # Azure CLI
       azl = "az login";
       azs = "az account set --subscription";
-      azw = "az account show --query name -o tsv"; # "welke sub sta ik op"
+      azw = "az account show --query name -o tsv";
 
-      # git / gh
+      # Git / GitHub CLI
       gs = "git status";
       gp = "git pull";
       gco = "git checkout";
@@ -86,13 +95,80 @@
     };
 
     initContent = ''
-      # Azure CLI + gh completions are wired in automatically by their home-manager modules.
       eval "$(direnv hook zsh)"
     '';
   };
 
-  programs.starship.enable = true; # optional: nicer prompt, remove if you prefer oh-my-zsh's theme
+  #############################################
+  ## Fish + Oh My Posh Prompt
+  #############################################
+  programs.fish = {
+    enable = true;
+    shellAliases = {
+      inherit (config.programs.zsh.shellAliases)
+        ll
+        cat
+        tf
+        tfa
+        tfp
+        tfi
+        tfd
+        tfv
+        tffm
+        azl
+        azs
+        azw
+        gs
+        gp
+        gco
+        prc
+        prv
+        ;
+    };
+  };
 
-  # Make zsh the login shell for WSL users.
-  # (home-manager can't chsh directly; bootstrap.sh / README covers the one-time `chsh -s $(which zsh)`)
+  programs.oh-my-posh = {
+    enable = true;
+    useTheme = "montys";
+    enableFishIntegration = true;
+    enableZshIntegration = true;
+  };
+
+  #############################################
+  ## GNOME Terminal / Everforest Dark Hard
+  #############################################
+  programs.gnome-terminal = {
+    enable = true;
+    themeVariant = "dark";
+    profile."4c3f8f5d-2f4e-4f0b-9d8d-1f5b8c1e6e7a" = {
+      default = true;
+      visibleName = "Everforest Dark Hard";
+      font = "FiraCode Nerd Font Mono 12";
+      cursorShape = "block";
+      colors = {
+        foregroundColor = "#d3c6aa";
+        backgroundColor = "#272e33";
+        palette = [
+          "#4b565c"
+          "#e67e80"
+          "#a7c080"
+          "#dbbc7f"
+          "#7fbbb3"
+          "#d699b6"
+          "#83c092"
+          "#d3c6aa"
+          "#5c6a72"
+          "#e67e80"
+          "#a7c080"
+          "#dbbc7f"
+          "#7fbbb3"
+          "#d699b6"
+          "#83c092"
+          "#d3c6aa"
+        ];
+      };
+    };
+  };
+
+  programs.home-manager.enable = true;
 }

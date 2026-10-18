@@ -37,4 +37,24 @@ echo "==> Applying home-manager configuration"
 cd "$CLONE_DIR"
 nix run home-manager/master -- switch --flake ".#$(whoami)@wsl" -b backup
 
+echo "==> Setting zsh as the default login shell"
+ZSH_PATH="$(command -v zsh)"
+if [ -z "$ZSH_PATH" ]; then
+    echo "!! zsh was not found after applying Home Manager." >&2
+    exit 1
+fi
+
+if ! grep -Fqx "$ZSH_PATH" /etc/shells; then
+    echo "==> Registering the Nix zsh path as an allowed login shell"
+    if ! command -v sudo >/dev/null 2>&1; then
+        echo "!! sudo is required to update /etc/shells." >&2
+        exit 1
+    fi
+    printf '%s\n' "$ZSH_PATH" | sudo tee -a /etc/shells >/dev/null
+fi
+
+if [ "${SHELL:-}" != "$ZSH_PATH" ]; then
+    chsh -s "$ZSH_PATH"
+fi
+
 echo "==> Done. Restart your terminal (or 'exec zsh') to pick up the new shell."

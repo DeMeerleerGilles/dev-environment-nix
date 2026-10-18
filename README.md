@@ -96,17 +96,18 @@ Nix based development environment for the team. This repo is cloned and applied 
    curl -fsSL https://raw.githubusercontent.com/DeMeerleerGilles/dev-environment-nix/refs/heads/main/bootstrap.sh | bash
    ```
 
-3. Once it finishes: `chsh -s $(which zsh)`, then restart the terminal.
+3. Once it finishes, the script sets Zsh as the default login shell. Restart the
+   terminal to use it.
 
-That's it — `git`, `gh`, `az`, `terraform`, `kubectl`, zsh with plugins/theme,
+That's it — `git`, `gh`, `az`, `terraform`, `kubectl`, Zsh with plugins/theme,
 and the team's git/gh defaults are all installed and configured.
 
 ## What's in this repo
 
 - `flake.nix` — entrypoint; declares one `homeConfiguration` per team member
   username. Add new hires here.
-- `home.nix` — the actual environment: packages, git config, gh config, zsh
-  + oh-my-zsh + starship.
+- `home.nix` — the actual environment: packages, git config, gh config, Zsh
+  + Oh My Posh, FiraCode Nerd Font, and an Everforest Dark Hard terminal profile.
 - `bootstrap.sh` — one-shot script a new machine runs: installs Nix, clones
   this repo, applies the config.
 
@@ -122,7 +123,7 @@ and the team's git/gh defaults are all installed and configured.
 
 ## Updating the team environment
 
-1. Edit `home.nix` (add a package, change a zsh plugin, etc.), open a PR.
+1. Edit `home.nix` (add a package, change a Zsh plugin, etc.), open a PR.
 2. Once merged, everyone runs:
 
    ```bash
