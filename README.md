@@ -1,152 +1,110 @@
-# Nixos on WSL
+# Team Dev Environment (WSL Ubuntu + Nix + Home Manager)
 
-## Requirements
+Nix-based development environment for the team on WSL Ubuntu. It installs and configures `git`, `gh`, `az`, `terraform`, `kubectl`, Zsh + Oh My Posh, FiraCode Nerd Font, and the Everforest Dark Hard terminal profile.
 
-First make sure you have WSL installed on your machine. You can download this easily from the company portal app on your PC. You find it under apps > windows subsystem for linux. You wil have to perform a restart for the installation to complete since it is a windows feature.
+## 1. Prerequisites (Windows)
 
-Now that you have WSL installed, we will install ubuntu. Please note that you will need admin privileges. Run the following command in powershell to install the ubuntu for WSL:
+1. **Install WSL:** Open the **Company Portal** app on your PC, go to **Apps > Windows Subsystem for Linux**, and install it (or run `wsl --install` in an elevated PowerShell). Restart your PC if prompted.
+2. **Install Ubuntu 24.04:** Open PowerShell as Administrator and run:
+   ```powershell
+   wsl --install -d Ubuntu-24.04
+   ```
 
-```powershell
-wsl --install -d Ubuntu-24.04
-```
+Open Ubuntu once installed and create your Linux username and password.
+3. **Install the VS Code WSL Extension:** On Windows, open VS Code, go to Extensions (`Ctrl+Shift+X`), and install **WSL** (`ms-vscode-remote.remote-wsl`) so VS Code uses Ubuntu's Git and Nix binaries cleanly.
 
-You will be promted to create a user and password for ubuntu. After you set this, you will have an ubuntu terminal.
 
-## Change DNS settings
+## 2. Corporate Network Setup (DNS & Root Certificate)
 
-Now we will change the DNS settings. First add the following lines to the wsl.conf file:
+Corporate VPNs and deep-packet-inspection proxies break WSL's auto-generated DNS and reject HTTPS connections until `MHKinternalCA` is trusted. Complete these two steps inside Ubuntu before running the bootstrap script.
 
+### A. Fix DNS Resolution
+
+1. Disable automatic `resolv.conf` generation in `/etc/wsl.conf`:
 ```bash
-sudo nano /etc/wsl.conf
-```
-
-Add this to the file:
-
-```ini
+sudo tee /etc/wsl.conf << 'EOF'
 [network]
 generateResolvConf = false
+EOF
 ```
 
-Delete the existing /etc/resolv.conf by running `sudo rm /etc/resolv.conf` and recreate that file with `sudo nano /etc/resolv.conf`
 
-Add the following lines to the resolv.conf file:
+2. Replace `/etc/resolv.conf` with static nameservers (use internal corporate DNS IPs if required, otherwise Cloudflare/Google):
+```bash
+sudo rm -f /etc/resolv.conf
+sudo tee /etc/resolv.conf << 'EOF'
+nameserver 1.1.1.1
+nameserver 8.8.8.8
+EOF
+```
+
+
+3. Restart WSL from **Windows PowerShell**:
+```powershell
+wsl --shutdown
+```
+
+### B. Import the Corporate Root Certificate (`MHKinternalCA`)
+
+1. **On Windows:** Press `Win + R`, run `certlm.msc`, and go to **Trusted Root Certification Authorities > Certificates**.
+2. Right-click **`MHKinternalCA`** (valid until 2032 — ignore the expired `MHKRootCA` entries), select **All Tasks > Export...**, choose **Base-64 encoded X.509 (.CER)**, and save it to `C:\Temp\MHKinternalCA.crt` *(Windows will save it as `MHKinternalCA.crt.cer`)*.
+3. **In Ubuntu WSL:** Copy the certificate into Ubuntu's trust store (ensuring a `.crt` extension) and export the certificate variables for your current session:
 
 ```bash
-
+sudo cp /mnt/c/Temp/MHKinternalCA.crt.cer /usr/local/share/ca-certificates/MHKinternalCA.crt
+sudo update-ca-certificates
+export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+export NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 ```
 
-Save & exit the file.
+## 3. Install the Dev Environment
 
-Now generate an ssh key pair if you don't have one already:
+> **Note:** Before a new team member runs this, ensure their WSL username (`whoami`) is added to the user list in `flake.nix`.
 
+1. Run the bootstrap script inside Ubuntu WSL:
 ```bash
-ssh-keygen
+curl -fsSL [https://raw.githubusercontent.com/DeMeerleerGilles/dev-environment-nix/refs/heads/main/bootstrap.sh](https://raw.githubusercontent.com/DeMeerleerGilles/dev-environment-nix/refs/heads/main/bootstrap.sh) | bash
 ```
 
+2. **If `bootstrap.sh` fails to clone over SSH** (corporate proxies block outbound SSH on ports 22 and 443), finish the clone and switch over HTTPS:
 ```bash
-curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install
-nix run home-manager/master -- init --switch
+. /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
+mkdir -p ~/.config
+nix shell nixpkgs#git -c git clone [https://github.com/DeMeerleerGilles/dev-environment-nix.git](https://github.com/DeMeerleerGilles/dev-environment-nix.git) ~/.config/dev-env
+cd ~/.config/dev-env
+nix run home-manager/master -- switch --flake ".#$(whoami)@wsl"
 ```
 
-Add your public key to your bitbucket account under account.
 
-
-Clone the repo using the following command:
-
+3. Close and reopen your Ubuntu terminal (or run `exec zsh`) to activate Zsh and Oh My Posh.
+4. Authenticate GitHub CLI over **HTTPS** so you can push changes:
 ```bash
-git clone 
-cd wsl-nixos/
+gh auth login
 ```
+*(Select **GitHub.com** → **HTTPS** → **Yes** to authenticate Git with your GitHub credentials.)*
 
-Open flake.nix and add your name to the file. Copy a home file from the directory of another user and change the username to your username.
+## 4. What's in This Repo
 
-```bash
-cd hosts/
-ls
-```
-
-You should see a list of users. Copy one of the home files to your home file and change the username to your username.
-
-```bash
-cd jelle/
-cp home.nix ../gillesdemeerleer/
-```
-
-Now you can run the following command to apply the configuration:
-
-```bash
-home-manager switch --flake .#gillesdemeerleer
-```
-
-## Please note
-
-You need to have the wsl extension installed for vscode to use the git system of the Ubuntu otherwise you will have troubles.
+* `flake.nix` — Entrypoint; declares one `homeConfiguration` per team member username (`<username>@wsl`).
+* `home.nix` — Environment definition: packages, Git/GH config, Zsh + Oh My Posh, FiraCode Nerd Font, Everforest Dark Hard terminal profile, and `SSL_CERT_FILE` / `NIX_SSL_CERT_FILE` session variables.
+* `bootstrap.sh` — One-shot setup script that installs Determinate Nix, clones this repository to `~/.config/dev-env`, and applies Home Manager.
 
 
-# Team Dev Environment (WSL Ubuntu + Nix + home-manager)
+## 5. Day-to-Day Maintenance
 
-Nix based development environment for the team. This repo is cloned and applied by new team members on their WSL Ubuntu machine.
+### Customizing Your Git Identity
 
-## What a new team member does
+`home.nix` ships with placeholder Git user/email values:
 
-1. Install WSL Ubuntu on the machine of the user (if not already): `wsl --install -d Ubuntu` on Windows.
-2. Inside the WSL Ubuntu terminal, run:
+* **Quick local edit:** Update your `userName` and `userEmail` locally in `~/.config/dev-env/home.nix` without committing them upstream, then re-run `home-manager switch`.
+* **Clean separation:** Store your personal identity in an untracked `~/.config/git/local.nix` file and pull it in via `programs.git.includes`.
 
-   ```bash
-   curl -fsSL https://raw.githubusercontent.com/DeMeerleerGilles/dev-environment-nix/refs/heads/main/bootstrap.sh | bash
-   ```
+### Adding a New Team Member
 
-3. Once it finishes, the script sets Zsh as the default login shell. Restart the
-   terminal to use it.
-
-That's it — `git`, `gh`, `az`, `terraform`, `kubectl`, Zsh with plugins/theme,
-and the team's git/gh defaults are all installed and configured.
-
-## What's in this repo
-
-- `flake.nix` — entrypoint; declares one `homeConfiguration` per team member
-  username. Add new hires here.
-- `home.nix` — the actual environment: packages, git config, gh config, Zsh
-  + Oh My Posh, FiraCode Nerd Font, and an Everforest Dark Hard terminal profile.
-- `bootstrap.sh` — one-shot script a new machine runs: installs Nix, clones
-  this repo, applies the config.
-
-## Customizing your own git identity
-
-`home.nix` ships with placeholder git user/email. Two options:
-
-- **Simplest:** each person edits their own name/email in `home.nix` locally
-  before running `home-manager switch` again (not committed upstream), or
-- **Cleaner:** split personal identity into `~/.config/git/local.nix`
-  (untracked) and `programs.git.includes` to pull it in — ask in #dev-tooling
-  if you want this wired up.
-
-## Updating the team environment
-
-1. Edit `home.nix` (add a package, change a Zsh plugin, etc.), open a PR.
-2. Once merged, everyone runs:
-
-   ```bash
-   cd ~/.config/dev-env && git pull
-   nix run home-manager/master -- switch --flake ".#$(whoami)@wsl"
-   ```
-
-   (or just re-run `bootstrap.sh`, it pulls + re-applies automatically).
-
-## Rolling back
-
-home-manager keeps generations. If an update breaks something:
-
-```bash
-nix run home-manager/master -- switch --flake ".#$(whoami)@wsl" --rollback
-```
-
-## Adding a new team member
-
-Add their WSL username to the list in `flake.nix`:
-
+1. Add their WSL username to the list in `flake.nix`:
 ```nix
 [ "gilles" "alice" "bob" "new-person" ]
 ```
 
-Merge, and their `bootstrap.sh` run will just work.
+2. Commit and push via HTTPS (`gh auth login`), then have them run Section 3.
+
