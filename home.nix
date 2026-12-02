@@ -155,6 +155,13 @@
               powerline_symbol = "";
               foreground = "#12332b";
               background = "#00bf89";
+              background_templates = [
+                "{{ if or .Working.Changed .Staging.Changed }}#d6db00{{ else }}#00bf89{{ end }}"
+              ];
+              options = {
+                branch_icon = "";
+                fetch_status = true;
+              };
               template = " on  {{ .HEAD }}{{ if .Working.Modified }} !{{ .Working.Modified }}{{ end }}{{ if .Working.Untracked }} ?{{ .Working.Untracked }}{{ end }} ";
             }
           ];
@@ -169,8 +176,8 @@
               type = "executiontime";
               style = "powerline";
               powerline_symbol = "";
-              foreground = "#252525";
-              background = "#d6db00";
+              foreground = "#2e2a2a";
+              background = "#dfe150";
               template = " took {{ .FormattedMs }} ";
               options = {
                 style = "round";
@@ -182,7 +189,7 @@
               style = "powerline";
               powerline_symbol = "";
               foreground = "#ffffff";
-              background = "#3478d4";
+              background = "#4b70bc";
               template = "  {{ .Profile }}{{ if .Region }}@{{ .Region }}{{ end }} ";
               options.display_default = false;
             }
