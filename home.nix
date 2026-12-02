@@ -167,7 +167,7 @@
           ];
         }
         {
-          type = "rprompt";
+          type = "prompt";
           alignment = "right";
           filler = ".";
           overflow = "hide";
@@ -178,7 +178,7 @@
               powerline_symbol = "";
               foreground = "#2e2a2a";
               background = "#dfe150";
-              template = " took {{ .FormattedMs }} ";
+              template = " took {{ .FormattedMs }}  ";
               options = {
                 style = "round";
                 threshold = 500;
