@@ -129,42 +129,113 @@
 
   programs.oh-my-posh = {
     enable = true;
-    useTheme = "montys";
     enableFishIntegration = true;
     enableZshIntegration = true;
+    settings = {
+      "$schema" = "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json";
+      version = 4;
+      final_space = true;
+      blocks = [
+        {
+          type = "prompt";
+          alignment = "left";
+          segments = [
+            {
+              type = "path";
+              style = "powerline";
+              powerline_symbol = "";
+              foreground = "#ffffff";
+              background = "#3478d4";
+              template = "  {{ .Path }} ";
+              options.style = "full";
+            }
+            {
+              type = "git";
+              style = "powerline";
+              powerline_symbol = "";
+              foreground = "#12332b";
+              background = "#00bf89";
+              template = " on  {{ .HEAD }}{{ if .Working.Modified }} !{{ .Working.Modified }}{{ end }}{{ if .Working.Untracked }} ?{{ .Working.Untracked }}{{ end }} ";
+            }
+          ];
+        }
+        {
+          type = "rprompt";
+          alignment = "right";
+          filler = ".";
+          overflow = "hide";
+          segments = [
+            {
+              type = "executiontime";
+              style = "powerline";
+              powerline_symbol = "";
+              foreground = "#252525";
+              background = "#d6db00";
+              template = " took {{ .FormattedMs }} ";
+              options = {
+                style = "round";
+                threshold = 500;
+              };
+            }
+            {
+              type = "aws";
+              style = "powerline";
+              powerline_symbol = "";
+              foreground = "#ffffff";
+              background = "#3478d4";
+              template = "  {{ .Profile }}{{ if .Region }}@{{ .Region }}{{ end }} ";
+              options.display_default = false;
+            }
+          ];
+        }
+        {
+          type = "prompt";
+          alignment = "left";
+          newline = true;
+          segments = [
+            {
+              type = "text";
+              style = "plain";
+              foreground = "#ff4b45";
+              template = "❯ ";
+            }
+          ];
+        }
+      ];
+    };
   };
 
   #############################################
-  ## GNOME Terminal / Everforest Dark Hard
+  ## GNOME Terminal / Dark Powerline
   #############################################
   programs.gnome-terminal = {
     enable = true;
     themeVariant = "dark";
     profile."4c3f8f5d-2f4e-4f0b-9d8d-1f5b8c1e6e7a" = {
       default = true;
-      visibleName = "Everforest Dark Hard";
+      visibleName = "Dark Powerline";
       font = "FiraCode Nerd Font Mono 12";
       cursorShape = "block";
       colors = {
-        foregroundColor = "#d3c6aa";
-        backgroundColor = "#272e33";
+        foregroundColor = "#e6e6e6";
+        backgroundColor = "#171717";
         palette = [
-          "#4b565c"
-          "#e67e80"
-          "#a7c080"
-          "#dbbc7f"
-          "#7fbbb3"
-          "#d699b6"
-          "#83c092"
-          "#d3c6aa"
-          "#5c6a72"
-          "#e67e80"
-          "#a7c080"
-          "#dbbc7f"
-          "#7fbbb3"
-          "#d699b6"
-          "#83c092"
-          "#d3c6aa"
+          "#171717"
+          "#ff5f56"
+          "#00bf89"
+          "#d6db00"
+          "#3478d4"
+          "#d75fff"
+          "#00bcd4"
+          "#e6e6e6"
+          "#5f5f5f"
+          "#ff7b72"
+          "#00e6a8"
+          "#e7eb55"
+          "#5b9cff"
+          "#e18bff"
+          "#5bdff0"
+          "#ffffff"
         ];
       };
     };
